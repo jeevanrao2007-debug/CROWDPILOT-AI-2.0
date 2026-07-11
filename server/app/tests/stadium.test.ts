@@ -1,12 +1,22 @@
 import { db } from "../core/db.js";
 import { StadiumService } from "../services/stadiumService.js";
-import { GateStatus, IncidentSeverity, IncidentStatus, Route, Gate, Incident } from "../models/stadium.js";
+import { GateStatus, IncidentSeverity, IncidentStatus, Route, Gate } from "../models/stadium.js";
 import {
   calculateGateDensity,
   calculateRouteScore,
   calculateRouteEta,
   calculateFallbackRisk,
 } from "../services/calculator.js";
+import {
+  normalizeText,
+  isNonEmptyString,
+  isValidGateStatus,
+  isValidIncidentSeverity,
+  isSafeTelemetryNumber,
+} from "../api/validators.js";
+import { OperationsCache } from "../services/cacheService.js";
+import { runApiTests } from "./api.test.js";
+import { runFrontendTests } from "./frontend.test.js";
 
 /**
  * CrowdPilot AI - Automated Test Suite & Architecture Verification
@@ -46,12 +56,13 @@ export async function runAllTests() {
     
     const gateA = db.getGate("Gate A");
     assert(gateA !== undefined && gateA.capacity === 20000, "Gate A should be pre-seeded with 20,000 capacity.");
+    if (!gateA) throw new Error("Gate A not found in test");
 
     // ----------------------------------------------------
     // TEST SECTION B: CROWD DENSITY & MATHEMATICAL CALCULATIONS
     // ----------------------------------------------------
-    const densityA = calculateGateDensity(gateA!.currentCrowd, gateA!.capacity);
-    const expectedDensity = Math.round((gateA!.currentCrowd / gateA!.capacity) * 100);
+    const densityA = calculateGateDensity(gateA.currentCrowd, gateA.capacity);
+    const expectedDensity = Math.round((gateA.currentCrowd / gateA.capacity) * 100);
     assert(densityA === expectedDensity, "calculateGateDensity should correctly divide crowd over capacity.");
 
     // Edge Case: 0 capacity (division by zero prevention)
@@ -162,6 +173,62 @@ export async function runAllTests() {
     const dynamicRouting = await service.findSmartRoute("North Metro Station", "Main Concourse (North)");
     assert(dynamicRouting.recommendedRoute.id === "route-2", "Routing algorithm should dynamically detour to longer Route 2 to avoid Gate A bottlenecks.");
 
+    // ----------------------------------------------------
+    // TEST SECTION G: VALIDATORS & INPUT SANITIZATION
+    // ----------------------------------------------------
+    // Test normalizeText XSS escaping
+    const rawXssInput = "<script>alert('xss')</script> & safe text";
+    const escapedOutput = normalizeText(rawXssInput);
+    assert(escapedOutput.includes("&lt;script&gt;"), "normalizeText should escape < and > tag boundaries");
+    assert(escapedOutput.includes("&amp;"), "normalizeText should escape &");
+    assert(!escapedOutput.includes("<script>"), "normalizeText should neutralize raw script tags");
+
+    // Test isNonEmptyString length constraints
+    assert(isNonEmptyString("valid", 10) === true, "isNonEmptyString should accept string under max length");
+    assert(isNonEmptyString("", 10) === false, "isNonEmptyString should reject empty strings");
+    assert(isNonEmptyString("too_long_string", 5) === false, "isNonEmptyString should reject strings exceeding max length");
+    assert(isNonEmptyString(undefined, 10) === false, "isNonEmptyString should reject undefined values");
+
+    // Test status & severity validators
+    assert(isValidGateStatus("OPEN") === true, "isValidGateStatus should accept valid OPEN status");
+    assert(isValidGateStatus("INVALID") === false, "isValidGateStatus should reject invalid status");
+    assert(isValidIncidentSeverity("HIGH") === true, "isValidIncidentSeverity should accept valid HIGH severity");
+    assert(isValidIncidentSeverity("LOWEST") === false, "isValidIncidentSeverity should reject invalid severity");
+
+    // Test isSafeTelemetryNumber boundaries
+    assert(isSafeTelemetryNumber(50, 0, 100) === true, "isSafeTelemetryNumber should accept number in range");
+    assert(isSafeTelemetryNumber(-10, 0, 100) === false, "isSafeTelemetryNumber should reject negative numbers");
+    assert(isSafeTelemetryNumber(150, 0, 100) === false, "isSafeTelemetryNumber should reject numbers above max limit");
+
+    // ----------------------------------------------------
+    // TEST SECTION H: OPERATIONS CACHE (TTL & SWEEP)
+    // ----------------------------------------------------
+    const cache = new OperationsCache<string>(50); // 50ms TTL cache
+    cache.set("key-1", "value-1");
+    assert(cache.get("key-1") === "value-1", "OperationsCache should immediately retrieve cached values");
+    
+    // Wait for TTL expiration to test eviction
+    await new Promise((resolve) => setTimeout(resolve, 60));
+    assert(cache.get("key-1") === null, "OperationsCache should evict items after TTL expires");
+    
+    // Test cache sweep
+    cache.set("key-2", "value-2");
+    assert(cache.size() === 1, "OperationsCache should track active size");
+    await new Promise((resolve) => setTimeout(resolve, 60));
+    cache.sweep();
+    assert(cache.size() === 0, "OperationsCache sweep should clean all expired items from internal map");
+
+    // ----------------------------------------------------
+    // TEST SECTION I: INTEGRATED FRONTEND & API TEST SUITES
+    // ----------------------------------------------------
+    const uiResults = await runFrontendTests();
+    passed += uiResults.passed;
+    failed += uiResults.failed;
+
+    const apiResults = await runApiTests();
+    passed += apiResults.passed;
+    failed += apiResults.failed;
+
     console.log("====================================================");
     console.log(`Test Suite Results: ${passed} Passed, ${failed} Failed`);
     console.log("====================================================");
@@ -171,7 +238,6 @@ export async function runAllTests() {
   }
 
   process.env.GEMINI_API_KEY = originalApiKey;
-  console.log(`\nNOTE: HTTP API integration tests (api.test.ts) can be run separately while the server is running.`);
   return { passed, failed };
 }
 

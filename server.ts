@@ -22,20 +22,35 @@ async function startServer() {
   // Disable server fingerprinting
   app.disable("x-powered-by");
 
+  // Dynamic CSP configurations based on environment
+  const scriptSources = isProduction
+    ? ["'self'"]
+    : ["'self'", "'unsafe-inline'", "'unsafe-eval'"]; // Unsafe directives allowed ONLY for Dev Vite HMR
+  const connectSources = isProduction
+    ? ["'self'"]
+    : ["'self'", "wss:", "ws:"]; // Websockets allowed ONLY for Dev Vite HMR
+
   // Helmet: Comprehensive secure HTTP headers (CSP, HSTS, XSS filter, frameguard, etc.)
   app.use(
     helmet({
       contentSecurityPolicy: {
         directives: {
           defaultSrc: ["'self'"],
-          scriptSrc: ["'self'", "'unsafe-inline'", "'unsafe-eval'"], // Required for Vite HMR in dev
+          scriptSrc: scriptSources,
           styleSrc: ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com"],
           fontSrc: ["'self'", "https://fonts.gstatic.com"],
           imgSrc: ["'self'", "data:", "blob:"],
-          connectSrc: ["'self'", "wss:", "ws:"], // Required for Vite websocket HMR
+          connectSrc: connectSources,
         }
       },
       crossOriginEmbedderPolicy: false, // Allow embedding assets (map SVGs, etc.)
+      referrerPolicy: { policy: "no-referrer" },
+      hsts: {
+        maxAge: 31536000, // 1 year HSTS duration
+        includeSubDomains: true,
+        preload: true,
+      },
+      frameguard: { action: "deny" } // Explicitly block framing to prevent clickjacking
     })
   );
 
@@ -82,7 +97,7 @@ async function startServer() {
   app.use("/api/stadium/navigate", aiLimiter);
 
   // ---------------------------------------------------------------------------
-  // Body Parsing
+  // Body Parsing (Enforce strict size limits)
   // ---------------------------------------------------------------------------
 
   app.use(express.json({ limit: "64kb" }));
@@ -139,19 +154,37 @@ async function startServer() {
   }
 
   // ---------------------------------------------------------------------------
-  // Global Error Handler
+  // Global Error Handler (Prevents stack traces and info leaks)
   // ---------------------------------------------------------------------------
 
   app.use((err: unknown, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
-    console.error("Unhandled Server Error:", err);
-    const status =
-      typeof err === "object" && err !== null && "status" in err && typeof (err as { status: unknown }).status === "number"
-        ? (err as { status: number }).status
-        : 500;
-    const message = err instanceof Error ? err.message : "An internal server error occurred.";
+    console.error("Unhandled Error:", err);
+    
+    let status = 500;
+    let message = "An internal server error occurred.";
+    
+    if (err instanceof Error) {
+      message = err.message;
+    } else if (typeof err === "string") {
+      message = err;
+    }
+    
+    if (typeof err === "object" && err !== null) {
+      if ("status" in err && typeof (err as { status: unknown }).status === "number") {
+        status = (err as { status: number }).status;
+      } else if ("statusCode" in err && typeof (err as { statusCode: unknown }).statusCode === "number") {
+        status = (err as { statusCode: number }).statusCode;
+      }
+    }
+    
+    // Hide stack traces and server internals for 5xx errors in production
+    const safeMessage = isProduction && status >= 500
+      ? "An unexpected server error occurred."
+      : message;
+      
     res.status(status).json({
       success: false,
-      error: isProduction ? "An internal server error occurred." : message
+      error: safeMessage
     });
   });
 

@@ -1,4 +1,4 @@
-﻿import { GateStatus, IncidentSeverity } from "../models/stadium.js";
+import { GateStatus, IncidentSeverity } from "../models/stadium.js";
 
 const MAX_TEXT_LENGTH = 1000;
 
@@ -7,7 +7,14 @@ export function isNonEmptyString(value: unknown, maxLength = MAX_TEXT_LENGTH): v
 }
 
 export function normalizeText(value: string): string {
-  return value.trim();
+  return value
+    .trim()
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#x27;")
+    .replace(/\//g, "&#x2F;");
 }
 
 export function isValidGateStatus(value: unknown): value is GateStatus {

@@ -9,3 +9,5 @@ coverage/
 __dev_server.pid
 .venv/
 logs/
+.vscode/
+.idea/

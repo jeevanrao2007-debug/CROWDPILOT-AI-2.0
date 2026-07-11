@@ -1,14 +1,13 @@
-﻿import React, { useState } from "react";
-import { StadiumState, Announcement } from "../types/index.js";
+import React, { useState } from "react";
+import { Announcement } from "../types/index.js";
 import { stadiumApi } from "../services/api.js";
-import { Volume2, Languages, Copy, Check, Megaphone, RefreshCw, AlertTriangle, Clock } from "lucide-react";
+import { Languages, Copy, Check, Megaphone, RefreshCw, AlertTriangle } from "lucide-react";
 
 interface AnnouncementsPageProps {
-  state: StadiumState;
   onNewAnnouncement: (ann: Announcement) => void;
 }
 
-export const AnnouncementsPage: React.FC<AnnouncementsPageProps> = ({ state, onNewAnnouncement }) => {
+export const AnnouncementsPage: React.FC<AnnouncementsPageProps> = ({ onNewAnnouncement }) => {
   const [situation, setSituation] = useState<string>(
     "Southwest Gate E queues are high. Please proceed to West Gate F. Hosts are ready to assist you."
   );
@@ -27,8 +26,8 @@ export const AnnouncementsPage: React.FC<AnnouncementsPageProps> = ({ state, onN
       setResult(res);
       // Trigger a state sync in the main app to update history
       onNewAnnouncement(res);
-    } catch (err: any) {
-      setError(err.message || "Failed to generate multilingual announcements.");
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : "Failed to generate multilingual announcements.");
     } finally {
       setLoading(false);
     }
@@ -46,9 +45,11 @@ export const AnnouncementsPage: React.FC<AnnouncementsPageProps> = ({ state, onN
       <div>
         <h2 className="text-xl font-bold text-slate-900 tracking-tight flex items-center gap-2">
           <Languages className="text-blue-600" />
-          Multilingual Assistance PA Generator
+          Multilingual Public Announcement Generator
         </h2>
-        <p className="text-slate-500 text-xs">Challenge requirement: Multilingual Assistance and Accessibility. Gemini converts operator scenarios into clear PA copy for international supporters.</p>
+        <p className="text-slate-500 text-xs">
+          Broadcast coordinators input plain English scenarios to generate public-address announcements, leveraging Gemini to translate and synthesize calm, safety-tailored safety notices in English, Spanish, French, and Portuguese.
+        </p>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
@@ -57,14 +58,17 @@ export const AnnouncementsPage: React.FC<AnnouncementsPageProps> = ({ state, onN
           <div className="bg-white rounded-xl border border-slate-200 p-5 shadow-sm space-y-4">
             <h3 className="text-sm font-bold text-slate-800 flex items-center gap-1.5">
               <Megaphone size={16} className="text-blue-600 animate-pulse" />
-              Compose Supporter Safety Situation
+              Compose Operational Situation
             </h3>
             <p className="text-[11px] text-slate-500 leading-relaxed">
-              Enter a stadium operations scenario in plain English. Gemini formats calm, short public-address copy in English, Spanish, French, and Portuguese.
+              Enter a stadium operations scenario in plain English. Gemini 2.5 Flash generates calm, concise public-address copy in English, Spanish, French, and Portuguese.
             </p>
 
             <form onSubmit={handleGenerate} className="space-y-4">
               <div>
+                <label htmlFor="announcement-situation" className="block text-[11px] font-semibold text-slate-500 uppercase mb-1">
+                  Situational Memo
+                </label>
                 <textarea
                   id="announcement-situation"
                   aria-label="Broadcast situation"
@@ -100,7 +104,7 @@ export const AnnouncementsPage: React.FC<AnnouncementsPageProps> = ({ state, onN
 
           {/* Quick templates helper */}
           <div className="bg-slate-50 border border-slate-200 rounded-xl p-5 space-y-2.5">
-            <h4 className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Challenge-Aligned PA Templates</h4>
+            <h4 className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Challenge-Aligned PA Scenario Templates</h4>
             <div className="space-y-2">
               <button
                 onClick={() => setSituation("Gate A ticket scanner networks are back online. Fans can use all turnstiles.")}
@@ -130,9 +134,9 @@ export const AnnouncementsPage: React.FC<AnnouncementsPageProps> = ({ state, onN
             <div className="bg-white rounded-xl border border-slate-200 p-6 shadow-sm min-h-[400px] flex flex-col justify-center items-center text-center space-y-4 py-20">
               <div className="w-10 h-10 border-4 border-blue-600 border-t-transparent rounded-full animate-spin"></div>
               <div>
-                <h4 className="text-sm font-bold text-slate-800">Generating Multilingual Assistance Copy</h4>
+                <h4 className="text-sm font-bold text-slate-800">Generating Multilingual PA Copy…</h4>
                 <p className="text-xs text-slate-500 max-w-sm mt-1">
-                  Gemini 3.5 is drafting concise safety guidance for international supporters and accessibility-aware staff coordination.
+                  Gemini 2.5 Flash is drafting concise safety announcements for international supporters in EN / ES / FR / PT.
                 </p>
               </div>
             </div>
@@ -146,7 +150,7 @@ export const AnnouncementsPage: React.FC<AnnouncementsPageProps> = ({ state, onN
             <div className="space-y-4">
               <div className="bg-slate-900 text-white p-4.5 rounded-t-xl flex justify-between items-center shadow-sm">
                 <div>
-                  <h3 className="text-xs font-bold text-emerald-400 uppercase tracking-widest font-mono">MULTILINGUAL ASSISTANCE BOARD</h3>
+                  <h3 className="text-xs font-bold text-emerald-400 uppercase tracking-widest font-mono">MULTILINGUAL ASSISTANCE — PA BROADCAST</h3>
                   <p className="text-[10px] text-slate-400 mt-0.5">Created at: {new Date(result.createdAt).toLocaleTimeString()}</p>
                 </div>
                 <Megaphone size={18} className="text-emerald-400 animate-bounce" />
@@ -230,9 +234,9 @@ export const AnnouncementsPage: React.FC<AnnouncementsPageProps> = ({ state, onN
           ) : (
             <div className="bg-white rounded-xl border border-slate-200 p-6 shadow-sm min-h-[400px] flex flex-col justify-center items-center text-center py-20 text-slate-400">
               <Languages size={48} className="stroke-[1] mb-3 text-slate-300" />
-              <h4 className="text-sm font-bold text-slate-700 font-sans">No Multilingual Assistance Copy Yet</h4>
+              <h4 className="text-sm font-bold text-slate-700 font-sans">No Multilingual PA Copy Yet</h4>
               <p className="text-xs text-slate-500 max-w-sm mt-1">
-                Enter a plain English stadium scenario and click "Generate Multilingual Assistance Copy" to show the challenge mapping.
+                Enter a stadium operations scenario and click <strong>"Generate Multilingual Assistance Copy"</strong> to demonstrate Challenge 4: Multilingual Assistance.
               </p>
             </div>
           )}

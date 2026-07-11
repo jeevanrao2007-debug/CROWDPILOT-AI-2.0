@@ -1,6 +1,5 @@
 import React from "react";
 import { Gate, GateStatus, Incident, Route, IncidentStatus } from "../types/index.js";
-import { AlertTriangle, CheckCircle, Info } from "lucide-react";
 
 interface InteractiveMapProps {
   gates: Gate[];
@@ -10,6 +9,46 @@ interface InteractiveMapProps {
   onGateSelect?: (gateId: string) => void;
 }
 
+// Node coordinate lookup for path rendering
+const COORDINATES: Record<string, { x: number; y: number }> = {
+  // Gates
+  "Gate A": { x: 250, y: 60 },
+  "Gate B": { x: 420, y: 180 },
+  "Gate C": { x: 380, y: 320 },
+  "Gate D": { x: 250, y: 340 },
+  "Gate E": { x: 120, y: 320 },
+  "Gate F": { x: 80, y: 180 },
+
+  // External nodes
+  "North Metro Station": { x: 250, y: 10 },
+  "Rideshare Hub": { x: 250, y: 390 },
+  "West Parking Lot": { x: 20, y: 180 },
+
+  // Concourse internal nodes
+  "Main Concourse (North)": { x: 250, y: 120 },
+  "East Walkway": { x: 350, y: 160 },
+  "East Concourse": { x: 330, y: 260 },
+  "Lower Bowl Seats (South)": { x: 250, y: 260 },
+  "West Supporter Section": { x: 170, y: 220 },
+  "Southwest Ramp": { x: 170, y: 280 },
+};
+
+const getDensityColor = (gate: Gate) => {
+  if (gate.status === GateStatus.CLOSED) return "fill-rose-500 stroke-rose-700";
+  const density = gate.currentCrowd / gate.capacity;
+  if (density >= 0.9 || gate.queueTimeMinutes >= 45) return "fill-rose-500 stroke-rose-600 animate-pulse";
+  if (density >= 0.75 || gate.queueTimeMinutes >= 30) return "fill-amber-500 stroke-amber-600";
+  return "fill-emerald-500 stroke-emerald-600";
+};
+
+const getDensityBadge = (gate: Gate) => {
+  if (gate.status === GateStatus.CLOSED) return "bg-rose-100 text-rose-800";
+  const density = gate.currentCrowd / gate.capacity;
+  if (density >= 0.9) return "bg-rose-100 text-rose-800 font-bold";
+  if (density >= 0.75) return "bg-amber-100 text-amber-800";
+  return "bg-emerald-100 text-emerald-800";
+};
+
 export const InteractiveMap: React.FC<InteractiveMapProps> = ({
   gates,
   incidents,
@@ -17,53 +56,13 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
   selectedGateId,
   onGateSelect,
 }) => {
-  // Define node coordinate lookup for path rendering
-  const coordinates: Record<string, { x: number; y: number }> = {
-    // Gates
-    "Gate A": { x: 250, y: 60 },
-    "Gate B": { x: 420, y: 180 },
-    "Gate C": { x: 380, y: 320 },
-    "Gate D": { x: 250, y: 340 },
-    "Gate E": { x: 120, y: 320 },
-    "Gate F": { x: 80, y: 180 },
-
-    // External nodes
-    "North Metro Station": { x: 250, y: 10 },
-    "Rideshare Hub": { x: 250, y: 390 },
-    "West Parking Lot": { x: 20, y: 180 },
-
-    // Concourse internal nodes
-    "Main Concourse (North)": { x: 250, y: 120 },
-    "East Walkway": { x: 350, y: 160 },
-    "East Concourse": { x: 330, y: 260 },
-    "Lower Bowl Seats (South)": { x: 250, y: 260 },
-    "West Supporter Section": { x: 170, y: 220 },
-    "Southwest Ramp": { x: 170, y: 280 },
-  };
-
-  const getDensityColor = (gate: Gate) => {
-    if (gate.status === GateStatus.CLOSED) return "fill-rose-500 stroke-rose-700";
-    const density = gate.currentCrowd / gate.capacity;
-    if (density >= 0.9 || gate.queueTimeMinutes >= 45) return "fill-rose-500 stroke-rose-600 animate-pulse";
-    if (density >= 0.75 || gate.queueTimeMinutes >= 30) return "fill-amber-500 stroke-amber-600";
-    return "fill-emerald-500 stroke-emerald-600";
-  };
-
-  const getDensityBadge = (gate: Gate) => {
-    if (gate.status === GateStatus.CLOSED) return "bg-rose-100 text-rose-800";
-    const density = gate.currentCrowd / gate.capacity;
-    if (density >= 0.9) return "bg-rose-100 text-rose-800 font-bold";
-    if (density >= 0.75) return "bg-amber-100 text-amber-800";
-    return "bg-emerald-100 text-emerald-800";
-  };
-
   // Build the SVG path from the active route
   const renderActiveRouteLine = () => {
     if (!activeRoute || !activeRoute.path || activeRoute.path.length < 2) return null;
     
     let pathString = "";
     activeRoute.path.forEach((node, idx) => {
-      const coord = coordinates[node];
+      const coord = COORDINATES[node];
       if (coord) {
         if (idx === 0) {
           pathString += `M ${coord.x} ${coord.y}`;
@@ -191,7 +190,7 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
 
           {/* Gate Marker Nodes */}
           {gates.map((gate) => {
-            const coord = coordinates[gate.id];
+            const coord = COORDINATES[gate.id];
             if (!coord) return null;
 
             const isSelected = selectedGateId === gate.id;
@@ -256,7 +255,7 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
           })}
 
           {/* Static Locations (Source & Destinations) */}
-          {Object.entries(coordinates)
+          {Object.entries(COORDINATES)
             .filter(([name]) => !name.startsWith("Gate"))
             .map(([name, coord]) => {
               // Standard labels for endpoints
@@ -312,7 +311,3 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
   );
 };
 export default InteractiveMap;
-
-
-
-

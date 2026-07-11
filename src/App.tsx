@@ -1,12 +1,23 @@
 import { useState, useEffect, useCallback } from "react";
 import { stadiumApi } from "./services/api.js";
-import { StadiumState, GateStatus, IncidentSeverity, Announcement } from "./types/index.js";
+import { StadiumState, GateStatus, IncidentSeverity } from "./types/index.js";
 import { DashboardPage } from "./pages/DashboardPage.js";
 import { AnalysisPage } from "./pages/AnalysisPage.js";
 import { NavigationPage } from "./pages/NavigationPage.js";
 import { CopilotPage } from "./pages/CopilotPage.js";
 import { AnnouncementsPage } from "./pages/AnnouncementsPage.js";
 import { LayoutDashboard, Brain, Navigation, Bot, Languages, RefreshCw, ShieldAlert } from "lucide-react";
+
+const TELEMETRY_POLL_INTERVAL_MS = 10000; // 10 seconds polling interval
+
+const TABS = [
+  { id: "dashboard", label: "Stadium Ops", Icon: LayoutDashboard },
+  { id: "analysis", label: "Crowd Risk AI", Icon: Brain },
+  { id: "navigation", label: "Smart Navigation", Icon: Navigation },
+  { id: "copilot", label: "Ops Copilot", Icon: Bot },
+  { id: "announcements", label: "Multilingual PA", Icon: Languages },
+] as const;
+
 
 export default function App() {
   const [stadiumState, setStadiumState] = useState<StadiumState | null>(null);
@@ -47,7 +58,7 @@ export default function App() {
       } else {
         setAlertMessage(null);
       }
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error("Failed to sync live stadium state:", err);
     } finally {
       if (showLoading) setSyncLoading(false);
@@ -60,7 +71,7 @@ export default function App() {
     // Dynamic background polling loop to simulate active telemetry feeds every 10 seconds
     const interval = setInterval(() => {
       refreshStadiumState(false);
-    }, 10000);
+    }, TELEMETRY_POLL_INTERVAL_MS);
 
     return () => clearInterval(interval);
   }, [refreshStadiumState]);
@@ -107,7 +118,7 @@ export default function App() {
     setActiveTab("analysis");
   };
 
-  const handleNewAnnouncement = (ann: Announcement) => {
+  const handleNewAnnouncement = () => {
     // Force sync to retrieve latest announcement list
     refreshStadiumState(false);
   };
@@ -117,12 +128,14 @@ export default function App() {
       <div className="min-h-screen bg-slate-50 flex flex-col justify-center items-center text-center space-y-4">
         <div className="w-12 h-12 border-4 border-sky-600 border-t-transparent rounded-full animate-spin"></div>
         <div>
-          <h2 className="text-sm font-bold text-slate-800">CrowdPilot AI Operations Center</h2>
-          <p className="text-xs text-slate-500 mt-1">Booting stadium operations database and connecting Gemini API models...</p>
+          <h2 className="text-sm font-bold text-slate-800">CrowdPilot AI — FIFA 2026 Smart Stadium Command</h2>
+          <p className="text-xs text-slate-500 mt-1">Initializing stadium telemetry database and connecting to Gemini 2.5 Flash AI models…</p>
         </div>
       </div>
     );
   }
+
+  const activeIncidentsCount = stadiumState.incidents.filter((i) => i.status === "ACTIVE").length;
 
   return (
     <div className="min-h-screen bg-[#F8FAFC] text-slate-900 flex flex-col font-sans selection:bg-blue-100 selection:text-blue-900">
@@ -151,84 +164,34 @@ export default function App() {
                   </svg>
                 </div>
                 <div>
-                  <h1 className="font-bold text-base leading-none text-slate-900">CrowdPilot</h1>
-                  <p className="text-[10px] text-blue-600 font-bold uppercase tracking-widest mt-1">FIFA 2026 Smart Stadium</p>
+                  <h1 className="font-bold text-base leading-none text-slate-900">CrowdPilot AI</h1>
+                  <p className="text-[10px] text-blue-600 font-bold uppercase tracking-widest mt-1">FIFA 2026 · Challenge 4</p>
                 </div>
               </div>
             </div>
 
             <nav className="p-4 space-y-1">
-              {/* Tab 1: Stadium Ops */}
-              <button
-                onClick={() => setActiveTab("dashboard")}
-                className={`w-full text-left flex items-center gap-3 px-4 py-2.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
-                  activeTab === "dashboard"
-                    ? "bg-blue-50 text-blue-700 font-bold"
-                    : "text-slate-600 hover:bg-slate-50 hover:text-slate-900"
-                }`}
-              >
-                <LayoutDashboard size={18} />
-                Stadium Ops
-              </button>
-
-              {/* Tab 2: Crowd Analyzer */}
-              <button
-                onClick={() => setActiveTab("analysis")}
-                className={`w-full text-left flex items-center gap-3 px-4 py-2.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
-                  activeTab === "analysis"
-                    ? "bg-blue-50 text-blue-700 font-bold"
-                    : "text-slate-600 hover:bg-slate-50 hover:text-slate-900"
-                }`}
-              >
-                <Brain size={18} />
-                Crowd Risk
-              </button>
-
-              {/* Tab 3: Route Planner */}
-              <button
-                onClick={() => setActiveTab("navigation")}
-                className={`w-full text-left flex items-center gap-3 px-4 py-2.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
-                  activeTab === "navigation"
-                    ? "bg-blue-50 text-blue-700 font-bold"
-                    : "text-slate-600 hover:bg-slate-50 hover:text-slate-900"
-                }`}
-              >
-                <Navigation size={18} />
-                Smart Navigation
-              </button>
-
-              {/* Tab 4: Copilot Dialogue */}
-              <button
-                onClick={() => setActiveTab("copilot")}
-                className={`w-full text-left flex items-center gap-3 px-4 py-2.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
-                  activeTab === "copilot"
-                    ? "bg-blue-50 text-blue-700 font-bold"
-                    : "text-slate-600 hover:bg-slate-50 hover:text-slate-900"
-                }`}
-              >
-                <Bot size={18} />
-                Decision Copilot
-              </button>
-
-              {/* Tab 5: PA Translations */}
-              <button
-                onClick={() => setActiveTab("announcements")}
-                className={`w-full text-left flex items-center gap-3 px-4 py-2.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
-                  activeTab === "announcements"
-                    ? "bg-blue-50 text-blue-700 font-bold"
-                    : "text-slate-600 hover:bg-slate-50 hover:text-slate-900"
-                }`}
-              >
-                <Languages size={18} />
-                Multilingual PA
-              </button>
+              {TABS.map(({ id, label, Icon }) => (
+                <button
+                  key={id}
+                  onClick={() => setActiveTab(id)}
+                  className={`w-full text-left flex items-center gap-3 px-4 py-2.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+                    activeTab === id
+                      ? "bg-blue-50 text-blue-700 font-bold"
+                      : "text-slate-600 hover:bg-slate-50 hover:text-slate-900"
+                  }`}
+                >
+                  <Icon size={18} />
+                  {label}
+                </button>
+              ))}
             </nav>
           </div>
 
           {/* Infrastructure footer metadata card */}
           <div className="p-4 border-t border-slate-100">
             <div className="bg-slate-50 rounded-lg p-3.5 text-xs text-slate-500 border border-slate-200 space-y-2.5">
-              <span className="block font-bold text-[10px] text-slate-700 tracking-wider uppercase">Operational Intelligence</span>
+              <span className="block font-bold text-[10px] text-slate-700 tracking-wider uppercase">AI Engine Status</span>
               <div className="flex items-center gap-2 text-[11px]">
                 <div className="w-2 h-2 rounded-full bg-green-500 animate-pulse"></div>
                 <span className="font-semibold text-slate-700">Gemini 2.5 Active</span>
@@ -243,10 +206,10 @@ export default function App() {
                 >
                   {runningDiagnostics ? (
                     <>
-                      <RefreshCw size={10} className="animate-spin" /> Testing...
+                      <RefreshCw size={10} className="animate-spin" /> Running…
                     </>
                   ) : (
-                    "Run Logic Diagnostics"
+                    "Run System Diagnostics"
                   )}
                 </button>
 
@@ -256,7 +219,7 @@ export default function App() {
                       <span>Passed: {testResults.passed}</span>
                       <span>Failed: {testResults.failed}</span>
                     </div>
-                    <span className="text-[8px] opacity-90 leading-tight">Route, risk, and API logic audits matched.</span>
+                    <span className="text-[8px] opacity-90 leading-tight">Route scoring, risk calculation, and API validator checks passed.</span>
                   </div>
                 )}
               </div>
@@ -277,10 +240,10 @@ export default function App() {
             </div>
 
             <div className="flex items-center gap-4">
-              {stadiumState.incidents.filter(i => i.status === "ACTIVE").length > 0 && (
+              {activeIncidentsCount > 0 && (
                 <div className="flex items-center gap-1.5 px-3 py-1 bg-red-50 text-red-600 rounded-full border border-red-100 text-[10px] font-bold uppercase tracking-tight">
                   <ShieldAlert size={12} />
-                  <span>{stadiumState.incidents.filter(i => i.status === "ACTIVE").length} Active Alerts</span>
+                  <span>{activeIncidentsCount} Active Alerts</span>
                 </div>
               )}
               
@@ -324,10 +287,10 @@ export default function App() {
 
             {activeTab === "navigation" && <NavigationPage state={stadiumState} />}
 
-            {activeTab === "copilot" && <CopilotPage state={stadiumState} />}
+            {activeTab === "copilot" && <CopilotPage />}
 
             {activeTab === "announcements" && (
-              <AnnouncementsPage state={stadiumState} onNewAnnouncement={handleNewAnnouncement} />
+              <AnnouncementsPage onNewAnnouncement={handleNewAnnouncement} />
             )}
           </main>
         </div>

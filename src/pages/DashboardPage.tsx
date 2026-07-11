@@ -1,5 +1,5 @@
 import React from "react";
-import { StadiumState, Gate, Incident, GateStatus, IncidentSeverity, Announcement } from "../types/index.js";
+import { StadiumState, GateStatus, IncidentSeverity } from "../types/index.js";
 import { InteractiveMap } from "../components/InteractiveMap.js";
 import { TelemetrySimulator } from "../components/TelemetrySimulator.js";
 import { Users, AlertCircle, Volume2, ShieldAlert, Zap, Clock, Navigation, Bot, Languages } from "lucide-react";
@@ -41,6 +41,15 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
 
   return (
     <div className="space-y-6" id="dashboard-page-container">
+      {/* Title */}
+      <div>
+        <h2 className="text-xl font-bold text-slate-900 tracking-tight flex items-center gap-2">
+          Smart Stadium Operations Dashboard
+        </h2>
+        <p className="text-slate-500 text-xs">
+          Command center operators monitor live stadium telemetry and deploy AI-prioritized task lists to resolve crowd bottlenecks and incident alerts dynamically.
+        </p>
+      </div>
       {/* KPI Highlight Summary Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
         {/* Card 1: Crowd Load */}
@@ -49,10 +58,10 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
             <Users size={24} />
           </div>
           <div aria-label={`Supporter influx: ${totalCrowd.toLocaleString()} fans, ${crowdPercentage}% of capacity`}>
-            <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Stadium Operations - Supporter Influx</p>
+            <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Stadium Ops — Supporter Influx</p>
             <h3 className="text-2xl font-bold text-slate-900 mt-0.5">{totalCrowd.toLocaleString()}</h3>
             <p className="text-[11px] text-slate-500 font-medium">
-              {crowdPercentage}% of limit
+              {crowdPercentage}% venue capacity
             </p>
           </div>
         </div>
@@ -63,10 +72,10 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
             <Clock size={24} />
           </div>
           <div aria-label={`Crowd Management queue status: ${congestedGatesCount > 0 ? `${congestedGatesCount} gates restricted` : 'Optimal flow rate'}`}>
-            <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Crowd Management - Queue Wait</p>
-            <h3 className="text-2xl font-bold text-slate-900 mt-0.5">{congestedGatesCount > 0 ? "Elevated" : "14m"}</h3>
+            <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Crowd Management — Queue Wait</p>
+            <h3 className="text-2xl font-bold text-slate-900 mt-0.5">{congestedGatesCount > 0 ? "Elevated" : "Normal"}</h3>
             <p className="text-[11px] text-slate-500 font-medium">
-              {congestedGatesCount > 0 ? `${congestedGatesCount} Gates restricted` : "Optimal flow rate"}
+              {congestedGatesCount > 0 ? `${congestedGatesCount} gates congested` : "All gates free-flow"}
             </p>
           </div>
         </div>
@@ -77,9 +86,9 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
             <ShieldAlert size={24} />
           </div>
           <div aria-label={`Active incidents: ${activeIncidents.length} total, ${criticalIncidentsCount} high priority`}>
-            <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Real-Time Decision Support - Incidents</p>
+            <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Real-Time Decision Support — Alerts</p>
             <h3 className="text-2xl font-bold text-slate-900 mt-0.5">{activeIncidents.length}</h3>
-            <p className="text-[11px] text-slate-500 font-medium text-rose-600 font-semibold">
+            <p className="text-[11px] text-rose-600 font-semibold">
               {criticalIncidentsCount} High Priority
             </p>
           </div>
@@ -91,9 +100,9 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
             <Volume2 size={24} />
           </div>
           <div aria-label={`Multilingual PA announcements: ${announcements.length} generated`}>
-            <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Multilingual Assistance - PA Copy</p>
+            <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Multilingual Assistance — PA Broadcasts</p>
             <h3 className="text-2xl font-bold text-slate-900 mt-0.5">{announcements.length}</h3>
-            <p className="text-[11px] text-slate-500 font-medium">Multilingual active</p>
+            <p className="text-[11px] text-slate-500 font-medium">EN / ES / FR / PT active</p>
           </div>
         </div>
       </div>
@@ -128,11 +137,11 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
         <div className="bg-white rounded-xl border border-slate-200 p-5 shadow-sm flex flex-col h-[280px]">
           <h3 className="text-sm font-bold text-slate-800 mb-3 flex items-center gap-1.5 border-b border-slate-100 pb-2">
             <Volume2 size={16} className="text-emerald-500" />
-            Multilingual Assistance: Recent PA Broadcasts
+            Multilingual Assistance — Live PA Broadcast Log
           </h3>
           <div className="flex-1 overflow-y-auto space-y-3.5 pr-1" role="feed" aria-label="Recent multilingual PA broadcasts">
             {announcements.length === 0 ? (
-              <p className="text-slate-400 text-xs text-center py-10">No multilingual PA broadcasts have been generated yet. Use Multilingual PA to create judge-visible safety copy.</p>
+              <p className="text-slate-400 text-xs text-center py-10">No multilingual PA broadcasts yet. Use the <strong>Multilingual PA</strong> tab to generate EN / ES / FR / PT safety copy.</p>
             ) : (
               announcements.map((ann) => (
                 <div key={ann.id} className="text-xs border-l-2 border-emerald-500 pl-3 py-2 bg-emerald-50/20 rounded-r-lg p-2.5">
@@ -152,57 +161,57 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
         <div className="bg-white rounded-xl border border-slate-200 p-5 shadow-sm flex flex-col h-[280px]">
           <h3 className="text-sm font-bold text-slate-800 mb-3 flex items-center gap-1.5 border-b border-slate-100 pb-2">
             <Zap size={16} className="text-blue-600" />
-            Challenge Requirement Shortcuts
+            Challenge 4 — Feature Navigator
           </h3>
           <div className="flex-1 flex flex-col justify-between">
             <div className="grid grid-cols-2 gap-3">
-              <button
-                onClick={() => onNavigateToTab("analysis")}
-                aria-label="Navigate to Crowd Management: analyze gate congestion risk"
-                className="p-3 text-left border border-slate-200 hover:border-blue-300 hover:bg-blue-50/50 rounded-lg transition-all flex flex-col gap-1 text-xs cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
-              >
-                <span className="font-bold text-blue-950 flex items-center gap-1">
-                  <AlertCircle size={14} className="text-blue-600" /> Crowd Management
-                </span>
-                <span className="text-[10px] text-slate-500 leading-tight">Map telemetry to congestion risk and staff actions.</span>
-              </button>
+                <button
+                  onClick={() => onNavigateToTab("analysis")}
+                  aria-label="Navigate to Crowd Management: analyze gate congestion risk"
+                  className="p-3 text-left border border-slate-200 hover:border-blue-300 hover:bg-blue-50/50 rounded-lg transition-all flex flex-col gap-1 text-xs cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+                >
+                  <span className="font-bold text-blue-950 flex items-center gap-1">
+                    <AlertCircle size={14} className="text-blue-600" /> Crowd Risk AI
+                  </span>
+                  <span className="text-[10px] text-slate-500 leading-tight">Gemini audits gate density, queue wait, and incident pressure.</span>
+                </button>
 
-              <button
-                onClick={() => onNavigateToTab("navigation")}
-                aria-label="Navigate to Smart Navigation: safe supporter routing"
-                className="p-3 text-left border border-slate-200 hover:border-blue-300 hover:bg-blue-50/50 rounded-lg transition-all flex flex-col gap-1 text-xs cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
-              >
-                <span className="font-bold text-blue-950 flex items-center gap-1">
-                  <Navigation size={14} className="text-blue-600" /> Smart Navigation
-                </span>
-                <span className="text-[10px] text-slate-500 leading-tight">Calculate safe supporter walkways around bottlenecks.</span>
-              </button>
+                <button
+                  onClick={() => onNavigateToTab("navigation")}
+                  aria-label="Navigate to Smart Navigation: safe supporter routing"
+                  className="p-3 text-left border border-slate-200 hover:border-blue-300 hover:bg-blue-50/50 rounded-lg transition-all flex flex-col gap-1 text-xs cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+                >
+                  <span className="font-bold text-blue-950 flex items-center gap-1">
+                    <Navigation size={14} className="text-blue-600" /> Smart Navigation
+                  </span>
+                  <span className="text-[10px] text-slate-500 leading-tight">Deterministic routing avoids congested gates. Gemini explains the path.</span>
+                </button>
 
-              <button
-                onClick={() => onNavigateToTab("copilot")}
-                aria-label="Navigate to Decision Copilot: real-time operational AI assistant"
-                className="p-3 text-left border border-slate-200 hover:border-blue-300 hover:bg-blue-50/50 rounded-lg transition-all flex flex-col gap-1 text-xs cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
-              >
-                <span className="font-bold text-blue-950 flex items-center gap-1">
-                  <Bot size={14} className="text-blue-600" /> Real-Time Decisions
-                </span>
-                <span className="text-[10px] text-slate-500 leading-tight">Ask Gemini for operational priorities and issue triage.</span>
-              </button>
+                <button
+                  onClick={() => onNavigateToTab("copilot")}
+                  aria-label="Navigate to Decision Copilot: real-time operational AI assistant"
+                  className="p-3 text-left border border-slate-200 hover:border-blue-300 hover:bg-blue-50/50 rounded-lg transition-all flex flex-col gap-1 text-xs cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+                >
+                  <span className="font-bold text-blue-950 flex items-center gap-1">
+                    <Bot size={14} className="text-blue-600" /> Ops Copilot
+                  </span>
+                  <span className="text-[10px] text-slate-500 leading-tight">Ask Gemini for ranked incident priorities and redirection protocols.</span>
+                </button>
 
-              <button
-                onClick={() => onNavigateToTab("announcements")}
-                aria-label="Navigate to Multilingual Assistance: generate four-language PA announcements"
-                className="p-3 text-left border border-slate-200 hover:border-blue-300 hover:bg-blue-50/50 rounded-lg transition-all flex flex-col gap-1 text-xs cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
-              >
-                <span className="font-bold text-blue-950 flex items-center gap-1">
-                  <Languages size={14} className="text-blue-600" /> Multilingual Assistance
-                </span>
-                <span className="text-[10px] text-slate-500 leading-tight">Generate four-language safety announcements.</span>
-              </button>
+                <button
+                  onClick={() => onNavigateToTab("announcements")}
+                  aria-label="Navigate to Multilingual Assistance: generate four-language PA announcements"
+                  className="p-3 text-left border border-slate-200 hover:border-blue-300 hover:bg-blue-50/50 rounded-lg transition-all flex flex-col gap-1 text-xs cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+                >
+                  <span className="font-bold text-blue-950 flex items-center gap-1">
+                    <Languages size={14} className="text-blue-600" /> Multilingual PA
+                  </span>
+                  <span className="text-[10px] text-slate-500 leading-tight">Gemini generates EN / ES / FR / PT PA copy from plain English scenarios.</span>
+                </button>
             </div>
             
             <div className="mt-4 p-2.5 bg-slate-50 border border-slate-200 rounded-lg text-[10px] text-slate-500 leading-relaxed">
-              <span className="font-bold text-slate-700">FIFA World Cup 2026 Challenge Alignment:</span> This page proves Stadium Operations, Crowd Management, Operational Intelligence, and Real-Time Decision Support from one live control view.
+              <span className="font-bold text-slate-700">Challenge 4 — Smart Stadiums & Tournament Operations:</span> This integrated dashboard serves as the central hub for real-time venue safety, AI-driven crowd analytics, and automated multi-language incident response.
             </div>
           </div>
         </div>

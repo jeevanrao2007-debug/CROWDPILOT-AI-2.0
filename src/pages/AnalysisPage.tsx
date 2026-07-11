@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from "react";
-import { Gate, StadiumState, GateAnalysis, GateStatus } from "../types/index.js";
+import { StadiumState, GateAnalysis, GateStatus } from "../types/index.js";
 import { stadiumApi } from "../services/api.js";
-import { AlertCircle, Brain, CheckCircle, ShieldAlert, Users, Clock, AlertTriangle, RefreshCw } from "lucide-react";
+import { Brain, CheckCircle, Users, Clock, AlertTriangle, RefreshCw } from "lucide-react";
 
 interface AnalysisPageProps {
   state: StadiumState;
@@ -29,8 +29,8 @@ export const AnalysisPage: React.FC<AnalysisPageProps> = ({ state, preselectedGa
     try {
       const res = await stadiumApi.analyzeGate(gateId);
       setAnalysis(res);
-    } catch (err: any) {
-      setError(err.message || "Failed to conduct AI analysis.");
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : "Failed to conduct AI analysis.");
     } finally {
       setLoading(false);
     }
@@ -58,9 +58,11 @@ export const AnalysisPage: React.FC<AnalysisPageProps> = ({ state, preselectedGa
       <div>
         <h2 className="text-xl font-bold text-slate-900 tracking-tight flex items-center gap-2">
           <Brain className="text-blue-600" />
-          Crowd Management Risk Analyzer
+          AI Crowd Congestion Analysis
         </h2>
-        <p className="text-slate-500 text-xs">Challenge requirement: Crowd Management and Operational Intelligence. Gemini explains gate risk, queue pressure, and staff redirection actions from live telemetry.</p>
+        <p className="text-slate-500 text-xs">
+          Security staff run AI-powered congestion audits on gates to interpret complex telemetry risks and recommend immediate staff redirections, while the backend handles deterministic congestion calculations.
+        </p>
       </div>
  
       {/* Main Grid: Gate Selector & Stats (Left) + Gemini Analysis Output (Right) */}
@@ -68,7 +70,7 @@ export const AnalysisPage: React.FC<AnalysisPageProps> = ({ state, preselectedGa
         {/* Left Column: Gate Selector & Telemetry Summary */}
         <div className="lg:col-span-5 space-y-4">
           <div className="bg-white rounded-xl border border-slate-200 p-5 shadow-sm space-y-4">
-            <h3 className="text-sm font-bold text-slate-800">Select Gate for Crowd Management Audit</h3>
+            <h3 className="text-sm font-bold text-slate-800">Select Gate for Crowd Risk Audit</h3>
             
             <div className="grid grid-cols-3 gap-2">
               {gates.map((g) => {
@@ -146,10 +148,10 @@ export const AnalysisPage: React.FC<AnalysisPageProps> = ({ state, preselectedGa
  
                 {/* Local incidents list on this gate */}
                 <div>
-                  <h4 className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-2">Real-Time Incident Log</h4>
+                  <h4 className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-2">Active Incidents at This Gate</h4>
                   {state.incidents.filter((i) => i.gateId === selectedGateId && i.status === "ACTIVE").length === 0 ? (
                     <div className="p-3 bg-emerald-50/50 border border-emerald-100 rounded-lg text-[11px] text-emerald-800 flex items-center gap-1.5">
-                      <CheckCircle size={14} className="text-emerald-600" /> No active incidents at this gate. Crowd Management status is currently normal.
+                      <CheckCircle size={14} className="text-emerald-600" /> No active incidents. Crowd Management status is nominal.
                     </div>
                   ) : (
                     state.incidents
@@ -176,12 +178,12 @@ export const AnalysisPage: React.FC<AnalysisPageProps> = ({ state, preselectedGa
                   {loading ? (
                     <>
                       <RefreshCw size={14} className="animate-spin" />
-                      Analyzing Telemetry...
+                      Analyzing Crowd Telemetry…
                     </>
                   ) : (
                     <>
                       <Brain size={14} />
-                      Run Crowd Risk Audit
+                      Run Crowd Risk AI Audit
                     </>
                   )}
                 </button>
@@ -197,11 +199,11 @@ export const AnalysisPage: React.FC<AnalysisPageProps> = ({ state, preselectedGa
               <div className="flex-1 flex flex-col justify-center items-center text-center space-y-4 py-16">
                 <div className="w-10 h-10 border-4 border-blue-600 border-t-transparent rounded-full animate-spin"></div>
                 <div>
-                  <h4 className="text-sm font-bold text-slate-800">Reviewing Crowd Telemetry</h4>
-                  <p className="text-xs text-slate-500 max-w-sm mt-1">
-                    Gemini 3.5 is calculating queue bottleneck velocity vectors and generating tactical deployment recommendations.
-                  </p>
-                </div>
+                <h4 className="text-sm font-bold text-slate-800">Gemini Analyzing Gate Telemetry…</h4>
+                <p className="text-xs text-slate-500 max-w-sm mt-1">
+                  Gemini 2.5 Flash is computing crowd density, queue bottleneck pressure, and generating actionable staff deployment recommendations.
+                </p>
+              </div>
               </div>
             ) : error ? (
               <div className="flex-1 flex flex-col justify-center items-center text-center space-y-3 py-16">
@@ -218,7 +220,7 @@ export const AnalysisPage: React.FC<AnalysisPageProps> = ({ state, preselectedGa
                   <div>
                     <h3 className="text-sm font-bold text-slate-800 flex items-center gap-1.5">
                       <Brain size={16} className="text-blue-600" />
-                      Operational Intelligence: Congestion Risk Audit
+                      Crowd Management — AI Congestion Risk Audit
                     </h3>
                     <p className="text-[10px] text-slate-500">Gate ID: {analysis.gate.id}</p>
                   </div>
@@ -233,7 +235,7 @@ export const AnalysisPage: React.FC<AnalysisPageProps> = ({ state, preselectedGa
  
                 {/* Analytical Reasoning Paragraph */}
                 <div className="space-y-1.5">
-                  <h4 className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">AI Usage: Telemetry Correlation</h4>
+                  <h4 className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Gemini AI — Telemetry Reasoning</h4>
                   <p className="text-xs text-slate-700 leading-relaxed bg-slate-50 border border-slate-200 rounded-lg p-4 italic">
                     "{analysis.congestionRisk.reasoning}"
                   </p>
@@ -241,7 +243,7 @@ export const AnalysisPage: React.FC<AnalysisPageProps> = ({ state, preselectedGa
  
                 {/* Tactical Actions List */}
                 <div className="space-y-2">
-                  <h4 className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Business Value: Corrective Actions</h4>
+                  <h4 className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Operational Benefit — Staff Actions</h4>
                   <div className="grid grid-cols-1 gap-2.5">
                     {analysis.congestionRisk.recommendations.map((rec, index) => (
                       <div key={index} className="flex items-start gap-2.5 p-3 rounded-lg border border-slate-100 bg-white shadow-sm hover:shadow transition-all">
@@ -257,16 +259,16 @@ export const AnalysisPage: React.FC<AnalysisPageProps> = ({ state, preselectedGa
             ) : (
               <div className="flex-1 flex flex-col justify-center items-center text-center py-20 text-slate-400">
                 <Brain size={48} className="stroke-[1] mb-3 text-slate-300" />
-                <h4 className="text-sm font-bold text-slate-700">No Crowd Risk Audit Yet</h4>
+                <h4 className="text-sm font-bold text-slate-700">Select a Gate to Run a Crowd Risk Audit</h4>
                 <p className="text-xs text-slate-500 max-w-sm mt-1">
-                  Select an access gate in the perimeter index and click "Run Crowd Risk Audit" to run a security congestion audit.
+                  Choose an access gate from the perimeter index and click <strong>"Run Crowd Risk AI Audit"</strong> to invoke Gemini 2.5 Flash for a live crowd congestion analysis.
                 </p>
               </div>
             )}
  
             {/* Footer */}
             <div className="border-t border-slate-100 pt-3 text-[10px] text-slate-400 text-right font-mono">
-              Powered by Google Gemini 3.5 - FIFA World Cup 2026 Crowd Management
+              Powered by Google Gemini 2.5 Flash — Challenge 4: Crowd Management & Operational Intelligence
             </div>
           </div>
         </div>

@@ -1,11 +1,9 @@
 import React, { useState, useRef, useEffect } from "react";
-import { StadiumState, CopilotResponse } from "../types/index.js";
+import { CopilotResponse } from "../types/index.js";
 import { stadiumApi } from "../services/api.js";
 import { Send, Bot, User, CheckSquare, ShieldAlert, Sparkles, RefreshCw, ChevronRight } from "lucide-react";
 
-interface CopilotPageProps {
-  state: StadiumState;
-}
+interface CopilotPageProps {}
 
 interface Message {
   id: string;
@@ -15,7 +13,7 @@ interface Message {
   structured?: CopilotResponse;
 }
 
-export const CopilotPage: React.FC<CopilotPageProps> = ({ state }) => {
+export const CopilotPage: React.FC<CopilotPageProps> = () => {
   const [messages, setMessages] = useState<Message[]>([
     {
       id: "welcome-msg",
@@ -59,11 +57,13 @@ export const CopilotPage: React.FC<CopilotPageProps> = ({ state }) => {
         structured: res,
       };
       setMessages((prev) => [...prev, copilotMsg]);
-    } catch (err: any) {
+    } catch (err: unknown) {
       const errorMsg: Message = {
         id: `err-${Date.now()}`,
         sender: "copilot",
-        text: `Operations Intel Failed: ${err.message || "Failed to contact telemetry services."}`,
+        text: `Operations Intel Failed: ${
+          err instanceof Error ? err.message : "Failed to contact telemetry services."
+        }`,
         timestamp: new Date(),
       };
       setMessages((prev) => [...prev, errorMsg]);
@@ -90,9 +90,11 @@ export const CopilotPage: React.FC<CopilotPageProps> = ({ state }) => {
       <div className="shrink-0">
         <h2 className="text-xl font-bold text-slate-900 tracking-tight flex items-center gap-2">
           <Bot className="text-blue-600" />
-          Real-Time Decision Support Copilot
+          AI Operations Copilot
         </h2>
-        <p className="text-slate-500 text-xs">Challenge requirement: Real-Time Decision Support and Operational Intelligence. Gemini turns live stadium status into ranked operator actions.</p>
+        <p className="text-slate-500 text-xs">
+          Stadium operators query full-stadium telemetry via natural language, invoking Gemini to analyze multiple incident signals and generate ranked prioritization checklists, while the backend stores telemetry deterministically.
+        </p>
       </div>
 
       {/* Chat Layout Split */}
@@ -138,7 +140,7 @@ export const CopilotPage: React.FC<CopilotPageProps> = ({ state }) => {
                           <div className="p-3 bg-slate-50 border border-slate-200 rounded-lg space-y-1.5">
                             <span className="text-[9px] font-bold text-slate-400 uppercase tracking-wider flex items-center gap-1">
                               <ShieldAlert size={12} className="text-rose-500" />
-                              Operational Intelligence Signals
+                              Operational Intelligence — Detected Issues
                             </span>
                             <ul className="space-y-1 text-[10px] text-slate-600">
                               {msg.structured.detectedIssues.map((issue, idx) => (
@@ -193,6 +195,7 @@ export const CopilotPage: React.FC<CopilotPageProps> = ({ state }) => {
 
           {/* Typing Form */}
           <form onSubmit={submitForm} className="p-3 border-t border-slate-200 bg-white flex gap-2 shrink-0">
+            <label htmlFor="copilot-message" className="sr-only">Message to Operations Copilot</label>
             <input
               id="copilot-message"
               aria-label="Message to Operations Copilot"
@@ -218,11 +221,11 @@ export const CopilotPage: React.FC<CopilotPageProps> = ({ state }) => {
         {/* Quick Instructions & Suggested Prompts (4 Columns) */}
         <div className="lg:col-span-4 space-y-4 shrink-0 flex flex-col justify-start">
           <div className="bg-white rounded-xl border border-slate-200 p-5 shadow-sm space-y-4">
-            <h3 className="text-sm font-bold text-slate-800 flex items-center gap-1.5">
-              <Sparkles size={16} className="text-amber-500 animate-pulse" />
-              Suggested Decision-Support Queries
-            </h3>
-            <p className="text-[11px] text-slate-500">Use these prompts to show judges how operators query live conditions, incident severity, and staffing priorities.</p>
+              <h3 className="text-sm font-bold text-slate-800 flex items-center gap-1.5">
+                <Sparkles size={16} className="text-amber-500 animate-pulse" />
+                Real-Time Decision Support — Suggested Queries
+              </h3>
+              <p className="text-[11px] text-slate-500">Use these prompts to demonstrate how operators query live stadium conditions, incident severity, and crowd staffing priorities.</p>
 
             <div className="space-y-2">
               {suggestedPrompts.map((p) => (
@@ -239,9 +242,9 @@ export const CopilotPage: React.FC<CopilotPageProps> = ({ state }) => {
           </div>
 
           <div className="bg-slate-900 text-slate-300 rounded-xl p-5 shadow-sm space-y-3.5">
-            <h4 className="text-[10px] font-bold uppercase tracking-wider text-blue-400">Challenge Alignment Guide</h4>
+            <h4 className="text-[10px] font-bold uppercase tracking-wider text-blue-400">Challenge 4 — Requirement Alignment</h4>
             <p className="text-[11px] leading-relaxed opacity-90">
-              Copilot maps current gate capacities, wait times, and server-side incidents to Real-Time Decision Support. In critical bottlenecks, ask <span className="font-bold text-white">"Redirection protocol for Gate E"</span> to draft operator priorities that can feed Multilingual Assistance.
+              This Copilot satisfies <span className="font-bold text-white">Real-Time Decision Support</span> and <span className="font-bold text-white">Operational Intelligence</span>. Try: <span className="font-bold text-white">"Redirection protocol for Gate E"</span> to generate a structured incident action plan that feeds directly into the Multilingual PA generator.
             </p>
           </div>
         </div>
