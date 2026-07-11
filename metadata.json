@@ -1,0 +1,6 @@
+{
+  "name": "CrowdPilot AI",
+  "description": "AI-powered Crowd Management and Smart Stadium Navigation for FIFA World Cup 2026",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
